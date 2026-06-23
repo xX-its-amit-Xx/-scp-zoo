@@ -1,0 +1,58 @@
+# scp-zoo dataset registry
+# ---------------------------------------------------------------------------
+# One entry per published single-cell proteomics dataset. Each entry is fully
+# declarative: scp_zoo.datasets.load(name) reads this file, downloads `files`
+# with pooch (verifying `known_hash`), dispatches to the `loader`, and stamps
+# `citation`/`doi`/`license`/provenance into adata.uns['scp'].
+#
+# Fields
+#   title          human-readable dataset title
+#   acquisition    TMT | plexDIA | DIA | DDA | LFQ | SILAC
+#   description    one-line description
+#   citation       short text citation
+#   doi            DOI (without the https://doi.org/ prefix)
+#   license        data license (or best-known status)
+#   homepage       landing page for the dataset
+#   approx_size_mb total download size (drives the resource/disk guard)
+#   files          {role: {url, known_hash, fname}}; role 'matrix' is required,
+#                  'metadata' is optional. url may be a direct http(s) link, a
+#                  Google Drive 'file/d/<ID>' link, or the 'gdrive:<ID>' shorthand.
+#   loader         {kind: processed_matrix|long_format|scpdata_csv, ...kwargs}
+#   obs_defaults   constant obs columns stamped onto every cell
+#   notes          curation caveats
+# ---------------------------------------------------------------------------
+
+datasets:
+
+  derks2022_plexdia:
+    title: "plexDIA single cells (Derks et al. 2022)"
+    acquisition: plexDIA
+    description: >-
+      Single-cell protein quantities from plexDIA (multiplexed DIA, mTRAQ-3),
+      melanoma (WM989) and U-937 single cells. Processed protein x cell matrix
+      (log2 relative quantities).
+    citation: >-
+      Derks J, Leduc A, Wallmann G, Huffman RG, Willetts M, Khan S, Specht H,
+      Ralser M, Demichev V, Slavov N. Increasing the throughput of sensitive
+      proteomics by plexDIA. Nature Biotechnology 40, 1726-1734 (2022).
+    doi: 10.1038/s41587-022-01389-w
+    license: "CC BY 4.0 (article, open access); data redistributed from the Slavov Lab"
+    homepage: https://scp.slavovlab.net/Derks_et_al_2022
+    approx_size_mb: 4.5
+    files:
+      matrix:
+        url: gdrive:1_qztwEM3OxS5R6A6-N1Ai_vs60tWDLtE
+        known_hash: "sha256:6f5146e15c4c41b616f4299e1b97e6126266886a85535498d507f370ad8a6dd6"
+        fname: derks2022_Proteins_SC.txt
+    loader:
+      kind: processed_matrix
+      orientation: proteins_x_cells
+      already_log: true
+      id_col: 0
+    obs_defaults:
+      dataset: derks2022_plexdia
+    notes: >-
+      This is the processed (collapsed, imputed) single-cell protein matrix
+      distributed by the Slavov Lab; values are log2 relative quantities and the
+      matrix is complete (no missing values). For the non-imputed matrix with
+      characteristic SCP missingness, see the dataset's MassIVE deposit.
