@@ -1,9 +1,12 @@
 import numpy as np
+import pytest
 
 from scp_zoo.loaders import (
+    _find_rscript,
     build_anndata,
     load_long_format,
     load_processed_matrix,
+    load_scpdata_rda,
 )
 from scp_zoo.schema import validate_scp_anndata
 
@@ -74,6 +77,25 @@ def test_build_anndata_already_log_keeps_values():
     assert adata.X[1, 1] == 3.0
     # no raw layer when already_log
     assert "raw" not in adata.layers
+
+
+def test_scpdata_rda_without_r_raises(tmp_path, monkeypatch):
+    """When no R interpreter is available, the loader fails with a helpful hint."""
+    import scp_zoo.loaders as L
+
+    monkeypatch.setattr(L.shutil, "which", lambda *_a, **_k: None)
+    monkeypatch.delenv("SCP_ZOO_RSCRIPT", raising=False)
+    fake = tmp_path / "x.Rda"
+    fake.write_bytes(b"not a real rda")
+    with pytest.raises(RuntimeError, match="requires R"):
+        load_scpdata_rda(fake, acquisition="DDA", assay="proteins")
+
+
+def test_find_rscript_explicit(tmp_path):
+    # an explicit, existing path is returned as-is
+    exe = tmp_path / "Rscript"
+    exe.write_text("#!/bin/sh\n")
+    assert _find_rscript(str(exe)) == str(exe)
 
 
 def test_safe_log2_maps_nonpositive_to_nan(proteins_x_cells_csv):

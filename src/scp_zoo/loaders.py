@@ -21,6 +21,10 @@ linear values in ``layers['raw']``, acquisition/provenance in ``uns['scp']``.
 from __future__ import annotations
 
 import os
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
 import numpy as np
@@ -31,8 +35,12 @@ __all__ = [
     "load_processed_matrix",
     "load_long_format",
     "load_scpdata_csv",
+    "load_scpdata_rda",
     "build_anndata",
 ]
+
+#: Bundled R helper that extracts a QFeatures assay + colData to CSV.
+_EXTRACT_R = Path(__file__).with_name("_extract_qfeatures.R")
 
 
 # --- shared assembly -------------------------------------------------------
@@ -331,6 +339,94 @@ def load_scpdata_csv(
         uns=uns,
         already_log=already_log,
     )
+
+
+# --- 4. scpdata .Rda (QFeatures) via R -------------------------------------
+
+def _find_rscript(explicit: str | None = None) -> str | None:
+    """Locate an Rscript executable (explicit arg > env > PATH)."""
+    for cand in (explicit, os.environ.get("SCP_ZOO_RSCRIPT"), "Rscript", "Rscript.exe"):
+        if not cand:
+            continue
+        found = shutil.which(cand) if os.path.basename(cand) == cand else (cand if os.path.exists(cand) else None)
+        if found:
+            return found
+    return None
+
+
+def load_scpdata_rda(
+    rda_path: str | os.PathLike[str],
+    *,
+    acquisition: str,
+    assay: str,
+    with_coldata: bool = True,
+    already_log: bool = True,
+    obs_rename: Mapping[str, str] | None = None,
+    uns: Mapping | None = None,
+    rscript: str | None = None,
+) -> AnnData:
+    """Load one assay from an scpdata ``QFeatures`` ``.Rda`` into AnnData.
+
+    The Bioconductor ``scpdata`` package distributes curated SCP datasets as
+    S4 ``QFeatures`` objects (``.Rda``), mirrored on the ExperimentHub OSN store.
+    Reading S4 objects is not supported by pure-Python ``.Rda`` readers, so this
+    loader shells out to **R** (an ``Rscript`` on PATH, or ``SCP_ZOO_RSCRIPT``)
+    using a bundled helper that extracts the chosen assay + ``colData`` to CSV
+    *without* needing the Bioconductor stack installed (base R + S4Vectors only).
+
+    Parameters
+    ----------
+    rda_path
+        Path to the downloaded ``.Rda`` file.
+    assay
+        Assay name inside the QFeatures object (e.g. ``"proteins_processed"``).
+    obs_rename
+        Optional ``{source_col: schema_col}`` map to align dataset-specific
+        metadata onto the SCP schema (e.g. ``{"SampleType": "cell_type"}``).
+    rscript
+        Explicit path to an Rscript executable (overrides discovery).
+
+    Raises
+    ------
+    RuntimeError
+        If no R interpreter is available. The error message points to the
+        documented CSV-export bridge in the README as a fallback.
+    """
+    rbin = _find_rscript(rscript)
+    if rbin is None:
+        raise RuntimeError(
+            "Loading scpdata .Rda assays requires R (an 'Rscript' on PATH or the "
+            "SCP_ZOO_RSCRIPT environment variable). Install R, or use the CSV-export "
+            "bridge: in R, write.csv(assay(qf[['" + assay + "']])) and "
+            "write.csv(as.data.frame(colData(qf))), then call load_scpdata_csv(). "
+            "See the README ('Bridge from R scpdata')."
+        )
+
+    with tempfile.TemporaryDirectory(prefix="scpzoo_rda_") as tmp:
+        mat_csv = os.path.join(tmp, "matrix.csv")
+        col_csv = os.path.join(tmp, "coldata.csv") if with_coldata else ""
+        cmd = [rbin, str(_EXTRACT_R), str(rda_path), assay, mat_csv]
+        if with_coldata:
+            cmd.append(col_csv)
+        proc = subprocess.run(cmd, capture_output=True, text=True)
+        if proc.returncode != 0 or not os.path.exists(mat_csv):
+            raise RuntimeError(
+                f"R extraction failed for assay {assay!r}:\n{proc.stderr.strip() or proc.stdout.strip()}"
+            )
+
+        adata = load_scpdata_csv(
+            mat_csv,
+            col_csv if (with_coldata and os.path.exists(col_csv)) else None,
+            acquisition=acquisition,
+            already_log=already_log,
+            uns=uns,
+        )
+
+    if obs_rename:
+        for src, dst in obs_rename.items():
+            if src in adata.obs.columns and dst not in adata.obs.columns:
+                adata.obs[dst] = adata.obs[src]
+    return adata
 
 
 # --- helpers ---------------------------------------------------------------

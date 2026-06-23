@@ -90,6 +90,46 @@ datasets:
       Feature axis is peptides, not proteins (var_names are peptide ids). Use for
       missingness/QC demos and as input to scp-prep peptide->protein aggregation.
 
+  leduc2022_pscope:
+    title: "pSCoPE / nPOP single cells — proteins (Leduc et al. 2022)"
+    acquisition: DDA
+    description: >-
+      Prioritized data-dependent acquisition (pSCoPE) single-cell proteomics of
+      melanoma (WM989) and monocytes, prepared by nPOP (TMT-18 labeling, but the
+      MS acquisition mode is prioritized DDA). Processed protein x cell matrix
+      (log2 relative quantities) with rich per-cell metadata (channel, set, cell
+      diameter, sub-cluster). Sourced from the Bioconductor scpdata QFeatures
+      object on the ExperimentHub OSN store.
+    citation: >-
+      Leduc A, Huffman RG, Cantlon J, Khan S, Slavov N. Exploring functional
+      protein covariation across single cells using nPOP. Genome Biology 23, 261
+      (2022).
+    doi: 10.1186/s13059-022-02817-5
+    license: "CC BY 4.0 (article, open access); curated via Bioconductor scpdata (Vanderaa & Gatto)"
+    homepage: https://scp.slavovlab.net/Leduc_et_al_2022
+    approx_size_mb: 270
+    files:
+      matrix:
+        url: https://mghp.osn.xsede.org/bir190004-bucket01/ExperimentHub/scpdata/leduc2022_pSCoPE.Rda
+        known_hash: "sha256:805e1248e8a1ccdf9f3aa0be32a05bc837178a18826f56c36de32369cc4be932"
+        fname: leduc2022_pSCoPE.Rda
+    loader:
+      kind: scpdata_rda
+      assay: proteins_processed
+      already_log: true
+      obs_rename:
+        SampleType: cell_type
+        Set: batch
+        Channel: channel
+    obs_defaults:
+      dataset: leduc2022_pscope
+    notes: >-
+      Requires R (an 'Rscript' on PATH or SCP_ZOO_RSCRIPT) to extract the
+      QFeatures assay; base R + S4Vectors suffice (the Bioconductor QFeatures
+      stack is NOT required). Without R, use the documented load_scpdata_csv
+      bridge. The proteins_processed assay is imputed (complete); peptide assays
+      retain missingness.
+
   derks2022_plexdia:
     title: "plexDIA single cells (Derks et al. 2022)"
     acquisition: plexDIA

@@ -22,7 +22,9 @@ def test_every_entry_wellformed():
             assert "url" in spec, f"{name}:{role} missing url"
             # checksums should be pinned for reproducibility
             assert spec.get("known_hash"), f"{name}:{role} missing known_hash"
-        assert ds.loader.get("kind") in {"processed_matrix", "long_format", "scpdata_csv"}
+        assert ds.loader.get("kind") in {
+            "processed_matrix", "long_format", "scpdata_csv", "scpdata_rda",
+        }
 
 
 def test_datasets_table_columns():

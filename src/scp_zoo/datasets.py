@@ -27,7 +27,12 @@ import yaml
 
 from . import __version__
 from ._resource import check_download_size, check_resources, human_bytes
-from .loaders import load_long_format, load_processed_matrix, load_scpdata_csv
+from .loaders import (
+    load_long_format,
+    load_processed_matrix,
+    load_scpdata_csv,
+    load_scpdata_rda,
+)
 
 __all__ = [
     "load",
@@ -45,6 +50,7 @@ _LOADER_DISPATCH = {
     "processed_matrix": load_processed_matrix,
     "long_format": load_long_format,
     "scpdata_csv": load_scpdata_csv,
+    "scpdata_rda": load_scpdata_rda,
 }
 
 
@@ -260,17 +266,17 @@ def load(
     kwargs["uns"] = provenance
 
     # Wire metadata file into the loader, if present.
-    if "metadata" in paths:
+    # scpdata_rda carries its own colData inside the .Rda (no metadata file).
+    if kind == "scpdata_rda":
+        adata = loader_fn(str(paths["matrix"]), **kwargs)
+    elif "metadata" in paths:
         if kind == "scpdata_csv":
             adata = loader_fn(str(paths["matrix"]), str(paths["metadata"]), **kwargs)
         else:
             kwargs.setdefault("metadata", str(paths["metadata"]))
             adata = loader_fn(str(paths["matrix"]), **kwargs)
     else:
-        if kind == "scpdata_csv":
-            adata = loader_fn(str(paths["matrix"]), **kwargs)
-        else:
-            adata = loader_fn(str(paths["matrix"]), **kwargs)
+        adata = loader_fn(str(paths["matrix"]), **kwargs)
 
     # --- stamp constant obs columns (dataset id, etc.) ---
     for col, value in ds.obs_defaults.items():
