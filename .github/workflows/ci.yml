@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: pytest (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package + test deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[test]"
+
+      - name: Lint registry (every entry well-formed & checksum-pinned)
+        run: pytest tests/test_registry.py -q
+
+      - name: Run fast test suite (no network)
+        run: pytest -m "not network" -q
+
+  smoke:
+    name: registered-dataset smoke test (network)
+    runs-on: ubuntu-latest
+    # Downloads a small real dataset; allowed to fail without blocking the
+    # required `test` job (e.g. if the upstream host is temporarily down).
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install package + test deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[test]"
+
+      - name: Smoke-test the smallest registered dataset
+        env:
+          SCP_ZOO_SMOKE_DATASET: derks2022_plexdia
+        run: pytest -m network -q

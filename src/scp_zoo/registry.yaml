@@ -24,6 +24,72 @@
 
 datasets:
 
+  scope2_specht2021:
+    title: "SCoPE2 macrophages/monocytes — proteins (Specht et al. 2021)"
+    acquisition: TMT
+    description: >-
+      SCoPE2 (TMT-based, isobaric multiplexing) single-cell + bulk proteomics of
+      monocytes and macrophages (U-937). Protein x sample matrix of log2
+      relative quantities (bulk and single cells combined).
+    citation: >-
+      Specht H, Emmott E, Petelski AA, Huffman RG, Perlman DH, Serra M,
+      Kharchenko P, Koller A, Slavov N. Single-cell proteomic and transcriptomic
+      analysis of macrophage heterogeneity using SCoPE2. Genome Biology 22, 50
+      (2021).
+    doi: 10.1186/s13059-021-02267-5
+    license: "CC BY 4.0 (article, open access); data redistributed from the Slavov Lab SCoPE2 repository (MIT)"
+    homepage: https://scp.slavovlab.net/Specht_et_al_2021
+    approx_size_mb: 6.3
+    files:
+      matrix:
+        url: https://raw.githubusercontent.com/SlavovLab/SCoPE2/master/docs/mass-spec/Protocol_data/ProteinsXSamples_BulkANDSSC.txt
+        known_hash: "sha256:6f04f4d8f9f3014662373064dfdcea2e2fb43aff5eef507ddaef83c576a68989"
+        fname: scope2_ProteinsXSamples_BulkANDSSC.txt
+    loader:
+      kind: processed_matrix
+      orientation: proteins_x_cells
+      already_log: true
+      id_col: 0
+    obs_defaults:
+      dataset: scope2_specht2021
+    notes: >-
+      Distributed protein matrix is collapsed and imputed (complete; no missing
+      values). For characteristic SCP missingness see scope2_specht2021_peptides.
+
+  scope2_specht2021_peptides:
+    title: "SCoPE2 single cells — peptides (Specht et al. 2021)"
+    acquisition: TMT
+    description: >-
+      SCoPE2 single-cell peptide x cell matrix (log2 relative quantities). Retains
+      the characteristic SCP missingness (~52% non-detected), so it is ideal for
+      exercising the NaN-not-zero schema and missingness diagnostics. Variables
+      are peptide sequences (protein_id is set to the peptide id).
+    citation: >-
+      Specht H, Emmott E, Petelski AA, Huffman RG, Perlman DH, Serra M,
+      Kharchenko P, Koller A, Slavov N. Single-cell proteomic and transcriptomic
+      analysis of macrophage heterogeneity using SCoPE2. Genome Biology 22, 50
+      (2021).
+    doi: 10.1186/s13059-021-02267-5
+    license: "CC BY 4.0 (article, open access); data redistributed from the Slavov Lab SCoPE2 repository (MIT)"
+    homepage: https://scp.slavovlab.net/Specht_et_al_2021
+    approx_size_mb: 3.1
+    files:
+      matrix:
+        url: https://raw.githubusercontent.com/SlavovLab/SCoPE2/master/docs/mass-spec/Protocol_data/SingleCell_PeptidesXsamples.txt
+        known_hash: "sha256:2659338114404eae6b91548c0831074d7e8109b42331748e23e42d21d23368fe"
+        fname: scope2_SingleCell_PeptidesXsamples.txt
+    loader:
+      kind: processed_matrix
+      orientation: proteins_x_cells
+      already_log: true
+      id_col: 0
+    obs_defaults:
+      dataset: scope2_specht2021_peptides
+      feature_level: peptide
+    notes: >-
+      Feature axis is peptides, not proteins (var_names are peptide ids). Use for
+      missingness/QC demos and as input to scp-prep peptide->protein aggregation.
+
   derks2022_plexdia:
     title: "plexDIA single cells (Derks et al. 2022)"
     acquisition: plexDIA
