@@ -9,7 +9,10 @@ Executed, rendered notebooks demonstrating scp-zoo on **real** SCP data.
 
 Artifacts committed here:
 
-- `scope2_specht2021.h5ad` — a sample standardized SCP AnnData written by notebook 02.
+- `scope2_specht2021.h5ad` — a sample standardized SCP AnnData (TMT) written by notebook 02.
+- `leduc2022_pscope.h5ad` — a sample standardized SCP AnnData (DDA, 1543 cells × 2844
+  proteins) extracted end-to-end from the R `scpdata` QFeatures object, so users
+  **without R** can still work with this dataset directly.
 - [`datasets_table.md`](datasets_table.md) / [`datasets_table.csv`](datasets_table.csv) — the registered-dataset table.
 
 ## Re-running
